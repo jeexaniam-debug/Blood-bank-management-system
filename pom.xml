@@ -13,7 +13,6 @@
         <version>3.3.5</version>
         <relativePath/>
     </parent>
-
     <groupId>com.bloodbank</groupId>
     <artifactId>blood-bank-management</artifactId>
     <version>1.0-SNAPSHOT</version>
