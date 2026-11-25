@@ -14,6 +14,7 @@ com\bloodbank\model\Admin.class
 com\bloodbank\controller\IssueController.class
 com\bloodbank\controller\PatientController.class
 com\bloodbank\service\DonorService.class
+com\bloodbank\controller\AdminManagementController.class
 com\bloodbank\dao\PatientDAO.class
 com\bloodbank\dao\DonorDAO.class
 com\bloodbank\controller\DonorController.class
@@ -37,8 +38,10 @@ com\bloodbank\service\PatientService.class
 com\bloodbank\controller\ReportController.class
 com\bloodbank\dao\DonationDAO$DonationRecord.class
 com\bloodbank\dto\DonationForm.class
+com\bloodbank\dao\DonorDAO$DonorStats.class
 com\bloodbank\dao\BloodIssueDAO.class
 com\bloodbank\controller\InventoryController.class
+com\bloodbank\dao\PatientDAO$PatientStats.class
 com\bloodbank\dao\BloodRequestDAO$BloodRequestView.class
 com\bloodbank\dao\ReportDAO$InventoryReportRow.class
 com\bloodbank\model\Patient.class
@@ -51,6 +54,7 @@ com\bloodbank\model\WholeBlood.class
 com\bloodbank\dao\BloodUnitDAO.class
 com\bloodbank\dto\DonorForm.class
 com\bloodbank\Main.class
+com\bloodbank\controller\DatabaseConnection.class
 com\bloodbank\dto\PatientForm.class
 com\bloodbank\config\DatabaseConfig.class
 com\bloodbank\dto\BloodRequestForm.class
