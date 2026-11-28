@@ -1,275 +1,239 @@
+
 # 🩸 Blood Bank Management System (Uthiram)
 
-A secure, transactional **Blood Bank Management System** developed in **Java 21, Spring Boot 3, Pure JDBC, and MySQL**, featuring both a modern **server-rendered web application (Thymeleaf + Tailwind CSS)** and a standalone **interactive CLI console application**.
+A transactional **Blood Bank Management System** built with **Java 21, Spring Boot 3, Pure JDBC, and MySQL**, offering both a **server-rendered web application (Thymeleaf + Tailwind CSS)** and an **interactive CLI console application**.
 
-The project demonstrates Object-Oriented Programming (OOP) concepts in Java, relational database management principles in MySQL, pessimistic concurrency control, transaction management, and clinical audit trail enforcement.
-
----
-
-## 🎓 Academic Details
-
-| Course Code | Course Name                            |
-| ----------- | -------------------------------------- |
-| **CS23333** | Object Oriented Programming Using Java |
-| **CS23332** | Database Management Systems            |
-
-- **Project Type:** Academic / College Project  
-- **Architecture:** Hybrid Multi-Page Web Application + CLI Console Application  
-- **Team Size:** 4 Members  
+It handles donor eligibility checks, serialized blood unit tracking, First-Expiry-First-Out (FEFO) fulfillment, pessimistic row locking, and audit-safe record management.
 
 ---
 
-## 👥 Project Team & Responsibilities
+## 📌 Overview
 
-| S. No. | Student Name       | Register Number | Role & Focus Area                                                    |
-| :---:  | :----------------- | :-------------: | :------------------------------------------------------------------- |
-| **1**  | **Jeevapriyan V**  | `250701279`     | Java OOP, Domain Models & Spring MVC Controllers                     |
-| **2**  | **Kamlesh VG**     | `250701315`     | Database Schema, SQL Optimization & Relational Integrity Constraints |
-| **3**  | **Jensen Tony T**  | `250701286`     | Pure JDBC, Connection Scoping & Concurrency Control                  |
-| **4**  | **Jeevanantham S** | `250701278`     | Thymeleaf UI/UX, Spring Security, System Integration & Testing        |
+Blood inventory and clinical order fulfillment leave zero margin for cross-match errors or unallocated stock expiration. **Uthiram** enforces donor rest intervals, computes available stock dynamically from active unit records, prioritizes emergency requests, and executes fulfillment inside database transactions.
 
----
-
-## 📌 Project Overview
-
-Managing blood collections, laboratory inventory, and clinical hospital orders demands high precision: a transfusion cross-match error can be fatal, and blood units spoil if not issued in a strict **First-Expiry-First-Out (FEFO)** sequence.
-
-This application provides a centralized platform that enforces donor biological cooldowns, calculates live stock dynamically, prioritizes emergency trauma orders, and fulfills compatible units inside **ACID database transactions**.
-
-The project features a **dual-interface architecture**:
-1. **Multi-Page Web UI**: A clean, Linear/Stripe-inspired interface rendered server-side with Thymeleaf, styled with Tailwind CSS and Lucide icons.
-2. **Interactive CLI Console Application**: The original 14-option terminal interface (`com.bloodbank.Main`) running seamlessly against the exact same database.
+The system provides two interfaces backed by the same database:
+1. **Web Application**: Server-rendered UI built with Thymeleaf, Tailwind CSS, and Lucide icons.
+2. **CLI Console Application**: Terminal interface (`com.bloodbank.Main`) supporting 14 operational menu actions.
 
 ---
 
 ## ✨ Key Features
 
-### 🎛️ 1. Central Admin Dashboard (`/dashboard`)
-- **Real-Time KPIs**: Live counts for non-expired available units, pending orders (with visual emergency badges), registered donors, and hospital patients.
-- **Dynamic 8-Blood-Group Stock Monitor**: Computed dynamically from available units for `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, `O-` tagged with `Good`, `Low`, or `Critical` thresholds.
-- **Direct ID Record Management**: Quick lookup cards on the dashboard to view, edit, or delete any Donor or Patient directly by ID (`#D-1` / `#P-1`) with interactive cascade confirmations.
-- **Quick Operations Hub**: Fast launchpad to register donors, record donations, admit patients, or allocate blood units.
+### 🎛️ 1. Admin Dashboard (`/dashboard`)
+- **Operational KPIs**: Counts for non-expired available units, pending requests (with emergency indicators), registered donors, and registered patients.
+- **8-Blood-Group Stock Monitor**: Dynamically computed stock levels across `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, and `O-` with `Good`, `Low`, and `Critical` status indicators.
+- **Direct ID Lookup & Management**: Quick lookup for donors and patients by ID (`#D-1` / `#P-1`) with cascade confirmation prompts.
+- **Quick Actions**: Shortcuts for donor registration, donation recording, patient registration, and request fulfillment.
 
-### 👥 2. Donor Registry & Safety Policies (`/donors`)
-- Register voluntary donors with input validation (name, contact phone, age, blood group).
-- **Biological Safety Margin**: Enforces donor age between **18 and 65 years**, and enforces a **90-day minimum rest interval** between donations (calibrated for whole blood safety).
-- Search donors by legal name, phone number, or numeric ID (`#D-1`) with blood-group filtering and pagination.
-- **Relational Cascade on Edit**: Modifying a donor's blood group automatically cascades to all unissued, non-expired `AVAILABLE` blood units in inventory.
-- **Audit-Safe Donor Deletion**: Purges unissued inventory while unlinking historical issued units (`bu.donation_id = NULL`) so past hospital transfusion logs are never corrupted.
+### 👥 2. Donor Registry & Eligibility Rules (`/donors`)
+- Registers donors with field validation (name, phone number, age, blood group).
+- **Age & Rest Interval Checks**: Enforces donor age between **18 and 65 years** and a **90-day minimum interval** between donations.
+- **Search & Filtering**: Filter by name, phone number, numeric ID (`#D-1`), or blood group with pagination.
+- **Cascade Update & Safe Deletion**: Updating a donor's blood group cascades to unissued, non-expired `AVAILABLE` units. Deleting a donor removes unissued units while unlinking historical issued units (`bu.donation_id = NULL`) so past transfusion logs stay intact.
 
-### 🏥 3. Patient & Hospital Registry (`/patients`)
-- Register admitted patients linked to their respective medical centers or hospitals.
-- Search patients by name, hospital, phone, or numeric ID (`#P-1`).
-- **Relational Cascade on Edit**: Correcting a patient's blood group automatically cascades to all their active `PENDING` blood requests.
-- **Strict Clinical Audit Preservation**: The system **strictly forbids deleting any patient who has transfusion records on file**. Patients with transfusion history cannot be hard-deleted; only patients with zero issue history can be removed (along with their unfulfilled pending requests).
+### 🏥 3. Patient Registry (`/patients`)
+- Registers patients and associated hospitals/medical centers.
+- **Search**: Look up patients by name, hospital, phone number, or numeric ID (`#P-1`).
+- **Cascade Update & Audit Protection**: Updating a patient's blood group cascades to active `PENDING` requests. Patients with transfusion issue history cannot be deleted; only patients with zero issue records can be removed (along with unfulfilled pending requests).
 
-### 🩸 4. Donation Management & Unit Serialization (`/donations`)
-- Record donations for voluntary donors across product types: **Whole Blood**, **Plasma**, and **Platelets**.
-- Automatically updates donor's `last_donation_date`.
-- Serializes each donation into discrete `blood_units` in inventory with calculated collection dates and product-specific shelf-life expiry dates.
+### 🩸 4. Donation Recording & Unit Serialization (`/donations`)
+- Records donations across **Whole Blood**, **Plasma**, and **Platelets**.
+- Updates the donor's `last_donation_date`.
+- Creates serialized `blood_units` records with collection dates and product-based expiry dates.
 
-### 📦 5. Blood Inventory & Dynamic Stock Calculation (`/inventory`)
-- **No Denormalized Counters**: Available stock is computed dynamically via aggregation queries (`status = 'AVAILABLE' AND expiry_date >= CURRENT_DATE`), eliminating state desynchronization.
-- **Available Units Ledger (`/inventory/available`)**: Lists all non-expired units ready for clinical allocation, detailing Unit ID, blood group, collection date, expiry date, days remaining, and status.
-- Automatically excludes expired units (`expiry_date < CURRENT_DATE`).
+### 📦 5. Inventory & Dynamic Stock Queries (`/inventory`)
+- **Dynamic Aggregation**: Available counts are calculated directly from `blood_units` (`status = 'AVAILABLE' AND expiry_date >= CURRENT_DATE`) rather than cached counters.
+- **Available Units View (`/inventory/available`)**: Lists non-expired units with Unit ID, blood group, collection date, expiry date, remaining days, and status.
+- **Expiry Filtering**: Units with `expiry_date < CURRENT_DATE` are excluded from active allocation.
 
-### ⚡ 6. Clinical Requests & Emergency Triage (`/requests`)
-- Register blood orders from hospitals specifying required units, product type, and priority (**NORMAL**, **URGENT**, **EMERGENCY**).
-- **Emergency Priority Sorting**: Emergency orders automatically float to the top across all views with visual alert badges.
+### ⚡ 6. Blood Requests & Priority Triage (`/requests`)
+- Logs blood requests with required unit count, product type, and priority (**NORMAL**, **URGENT**, **EMERGENCY**).
+- **Priority Ordering**: `EMERGENCY` requests surface at the top of request queues with priority badges.
 
-### 🧬 7. Whole Blood Compatibility & FEFO Fulfillment Engine (`/requests/{id}/fulfil`)
-- **Red Cell / Whole Blood Compatibility Matrix**: Enforces the 27 standard erythrocyte compatibility rules (universal donor `O-`, universal recipient `AB+`, Rh-positive blood strictly blocked from Rh-negative recipients).
-- **Product-Specific Scope**: The automated cross-matching engine is specifically calibrated for **Whole Blood** transfusions. Requests for other components are restricted in this workflow because plasma compatibility follows the reverse rule set (where AB is the universal plasma donor).
-- **FEFO (First-Expiry-First-Out)**: Eligible compatible units nearing expiration are prioritized first to eliminate blood wastage.
-- **Pessimistic Concurrency & Transactional Fulfillment**: Runs inside an isolated database transaction with row-level locks (`SELECT ... FOR UPDATE`) on both the request and candidate units, followed by atomic conditional status updates to prevent race conditions and double-issuance.
+### 🧬 7. Compatibility & FEFO Fulfillment (`/requests/{id}/fulfil`)
+- **ABO/Rh Compatibility**: Enforces red cell / whole blood compatibility rules (`O-` universal red cell donor, `AB+` universal red cell recipient, no Rh+ into Rh-).
+- **Whole Blood Scope**: Automated fulfillment currently targets **Whole Blood** requests; other component types are restricted here because plasma compatibility follows reverse rules (where AB is the universal plasma donor).
+- **FEFO Ordering**: Selects compatible units closest to expiration first to minimize waste.
+- **Transactional Locking**: Runs inside a transaction using `SELECT ... FOR UPDATE` on candidate units followed by conditional status updates to prevent concurrent double-issuance.
 
-### 📜 8. Immutable Transfusion Issue Audit Trail (`/issues`)
-- Permanent, append-only clinical audit log recording Issue ID, Request ID, Patient Name, Admitting Hospital, Blood Unit ID, and exact Issue Timestamp.
+### 📜 8. Transfusion Issue Log (`/issues`)
+- Append-only record of fulfilled allocations including Issue ID, Request ID, Patient Name, Hospital, Blood Unit ID, and Issue Timestamp.
 
-### 📊 9. Analytics & One-Click CSV Export (`/reports`)
-- **Inventory Report (`/reports/inventory`)**: Stock metrics, available vs. expired units, and downloadable CSV export.
-- **Emergency Report (`/reports/emergency`)**: Clinical turnaround time, fulfillment ratios, and downloadable CSV export.
+### 📊 9. Reports & CSV Export (`/reports`)
+- **Inventory Report (`/reports/inventory`)**: Stock summary, available vs. expired counts, and CSV download.
+- **Emergency Report (`/reports/emergency`)**: Emergency request turnaround metrics, fulfillment rates, and CSV download.
 
 ---
 
-## 🛠️ Technologies Used
+## 🛠️ Tech Stack
 
-| Technology | Purpose |
+| Layer / Tool | Role |
 | :--- | :--- |
-| **Java 21 (LTS)** | Application development utilizing modern language features (records, text blocks, switch expressions) |
-| **Spring Boot 3.3.5** | Web layer, MVC controller routing, dependency injection, and HTTP request handling |
-| **Spring Security 6** | Admin authentication, BCrypt password hashing, session timeout (30 mins), and CSRF token defense |
-| **Pure JDBC (`java.sql`)** | Direct SQL execution via PreparedStatements without ORM/Hibernate overhead |
-| **HikariCP** | Enterprise connection pooling with connection leak detection |
-| **MySQL 8.x** | Relational database management system |
-| **Thymeleaf 3.x** | Server-side HTML template engine with modular layout components |
-| **Tailwind CSS (CDN)** | Utility-first responsive styling following a modern SaaS design system |
-| **Lucide Icons** | Clean SVG icons for navigation and operational badges |
-| **Apache Maven** | Build automation, dependency management, and reproducible packaging |
-| **JUnit 5** | Automated unit testing for compatibility matrices, FEFO sorting, and cascade rules |
+| **Java 21 (LTS)** | Application runtime and language features (records, text blocks, switch expressions) |
+| **Spring Boot 3.3.5** | Web MVC controllers, dependency injection, and HTTP routing |
+| **Spring Security 6** | Authentication, BCrypt password hashing, 30-minute session timeout, and CSRF protection |
+| **Pure JDBC (`java.sql`)** | Parameterized SQL queries without an ORM |
+| **HikariCP** | JDBC connection pooling and leak detection |
+| **MySQL 8.x** | Relational database |
+| **Thymeleaf 3.x** | Server-side HTML rendering and layout fragments |
+| **Tailwind CSS (CDN)** | Styling and layout utilities |
+| **Lucide Icons** | UI icons |
+| **Apache Maven** | Build lifecycle and dependency management |
+| **JUnit 5** | Unit and integration tests for compatibility, expiry filtering, and cascades |
 
 ---
 
-## 🧩 Object-Oriented Programming Concepts
+## 🧩 Domain Model & OOP Structure
 
-| OOP Concept | Implementation in Codebase |
+| Pattern / Construct | Usage |
 | :--- | :--- |
-| **Encapsulation** | Private entity fields exposed via validated getters and setters; Form DTOs (`DonorForm`, `PatientForm`) validating incoming web data via Bean Validation (`@NotBlank`, `@Min`, `@Pattern`). |
-| **Inheritance** | Base abstract class `Person` containing shared attributes (`id`, `name`, `age`, `phone`, `bloodGroup`) inherited by `Donor` and `Patient`. |
-| **Abstraction** | Abstract `BloodProduct` class defining abstract shelf-life calculations and storage protocols. |
-| **Polymorphism** | `WholeBlood` (35 days), `Platelets` (5 days), and `Plasma` (365 days) implement custom polymorphic expiry calculations. |
+| **Encapsulation** | Private fields with validation logic; request/form DTOs (`DonorForm`, `PatientForm`) validated with Bean Validation (`@NotBlank`, `@Min`, `@Pattern`). |
+| **Inheritance** | Abstract `Person` base class (`id`, `name`, `age`, `phone`, `bloodGroup`) extended by `Donor` and `Patient`. |
+| **Abstraction** | Abstract `BloodProduct` class defining shelf-life and storage behavior. |
+| **Polymorphism** | `WholeBlood` (35-day shelf life), `Platelets` (5-day shelf life), and `Plasma` (365-day shelf life) implement product-specific shelf-life rules. |
 
 ---
 
-## 🗄️ Database Design
+## 🗄️ Database Schema
 
-The system is normalized across the following **eight relational tables**:
+The database uses **eight tables**:
 
-| Table | Description |
+| Table | Purpose |
 | :--- | :--- |
-| `admins` | Stores admin credentials with BCrypt password hashes and timestamps |
-| `donors` | Stores voluntary donor details, contact info, and last donation date |
-| `patients` | Stores patient records and admitting hospital information |
-| `donations` | Records blood donation events linked to donors (`ON DELETE CASCADE`) |
-| `blood_units` | Stores discrete serialized units, collection/expiry dates, and status (`AVAILABLE`, `ISSUED`, `EXPIRED`) |
-| `blood_requests` | Maintains patient blood orders, units required, priority, and fulfillment status |
-| `blood_issues` | Immutable audit log linking fulfilled requests to specific blood units and issue timestamps |
-| `compatibility_rules` | Lookup table seeded with the 27 standard ABO/Rh erythrocyte compatibility pairs |
+| `admins` | Admin accounts, BCrypt password hashes, and timestamps |
+| `donors` | Donor profiles, contact details, and last donation date |
+| `patients` | Patient profiles and hospital details |
+| `donations` | Donation records linked to donors (`ON DELETE CASCADE`) |
+| `blood_units` | Individual units, collection/expiry dates, and status (`AVAILABLE`, `ISSUED`, `EXPIRED`) |
+| `blood_requests` | Blood orders, requested unit counts, priority level, and status |
+| `blood_issues` | Audit log linking issued units to requests, patients, and timestamps |
+| `compatibility_rules` | Allowed ABO/Rh compatibility pairs |
 
 ---
 
-## 👨‍💻 Team Contributions & Roles
+## 🔒 Concurrency, Data Integrity & Security
 
-### 1. Jeevapriyan V – Java OOP, Domain Models & Spring MVC Controllers
-- Designed and maintained the Java model class hierarchy (`Person`, `Donor`, `Patient`, `BloodProduct`).
-- Implemented the Spring MVC controller endpoints (`DonorController`, `PatientController`, `DashboardController`).
-- Developed Form DTOs (`DonorForm`, `PatientForm`) and enforced server-side validation (`@Valid`, age checks, phone regex).
-- Built the Direct ID Record Management endpoints allowing direct lookups and modal triggers from the dashboard.
-
-### 2. Kamlesh VG – Database Schema, SQL Optimization & Relational Integrity Constraints
-- Architected the normalized MySQL database schema, primary/foreign keys, and integrity constraints.
-- Formulated atomic multi-table cascade update and delete queries for both donors and patients.
-- Designed the donor blood-group cascade updating unissued inventory while unlinking historical issued units (`bu.donation_id = NULL`).
-- Enforced the patient audit constraint in SQL to reject deletions of patients who have linked `blood_issues`.
-- Seeded and optimized the 27 standard ABO/Rh erythrocyte compatibility rules.
-
-### 3. Jensen Tony T – Pure JDBC, Connection Scoping & Concurrency Control
-- Engineered the data access layer using pure JDBC PreparedStatements, eliminating SQL injection risks.
-- Integrated HikariCP connection pooling via `DatabaseConfig` with a static fallback for standalone CLI execution.
-- Implemented transaction connection scoping: passed the active transaction `Connection` across subordinate DAO calls, eliminating InnoDB cross-connection lock wait timeouts.
-- Implemented pessimistic concurrency control (`SELECT ... FOR UPDATE`) and atomic conditional status updates in `RequestService` to prevent double-issuance under concurrent requests.
-- Developed backend business services (`DonorService`, `PatientService`, `DonationService`, `RequestService`, `CompatibilityService`).
-
-### 4. Jeevanantham S – Thymeleaf UI/UX, Spring Security, Integration & Testing
-- Designed and implemented the complete multi-page web UI using Thymeleaf layout fragments, Tailwind CSS, and Lucide icons.
-- Configured Spring Security 6 with BCrypt password hashing, session expiration (30 mins), CSRF protection, and in-memory rate-limiting (`LoginAttemptService`).
-- Implemented interactive cascade confirmation modals for record deletions and real-time stock status badge chips.
-- Developed automated CSV export utilities for both the Inventory Report and Emergency Request Report.
-- Authored automated JUnit 5 test suites (`CompatibilityAndExpiryTest`, `CascadeManagementTest`) and verified dual CLI/Web compatibility.
-
----
-
-## 🔒 Security, Concurrency & Data Integrity Architecture
-
-### 1. Concurrency Control & Double-Issue Prevention
-When two hospital orders request the same blood group simultaneously, concurrency anomalies are prevented using a two-tier defense:
-1. **Pessimistic Row-Level Locking (`SELECT ... FOR UPDATE`)**: In `RequestService`, candidate available units are locked within the transaction, preventing other transactions from reading or reserving the same rows until completion.
-2. **Atomic Conditional State Transition**: Units are marked issued using:
+### 1. Double-Issue Prevention
+Concurrent fulfillment attempts are handled via:
+1. **Row-Level Locking (`SELECT ... FOR UPDATE`)**: Locks candidate available units for the duration of the fulfillment transaction.
+2. **Conditional Update**:
    ```sql
    UPDATE blood_units
    SET status = 'ISSUED'
    WHERE unit_id = ? AND status = 'AVAILABLE' AND expiry_date >= CURRENT_DATE
-   ```
-   If any unit fails this condition, the transaction rolls back completely.
 
-### 2. Transaction Connection Scoping
-Multi-table transactional operations (such as recording a donation or fulfilling an order) execute entirely on a single shared `Connection` instance passed between service and DAO methods. This eliminates the risk of acquiring row locks on one pooled connection while waiting on another (which previously caused InnoDB lock wait timeouts).
+```
 
-### 3. Dynamic Inventory Calculation vs. Denormalization
-Stock counts are not stored as separate counters. Total and per-group stock counts are calculated dynamically:
+Any failed row condition rolls back the transaction.
+
+### 2. Shared Transaction Connections
+
+Multi-step workflows (such as recording a donation or fulfilling a request) pass a single `Connection` across service and DAO calls so locks remain bound to one transaction and avoid cross-connection lock wait timeouts.
+
+### 3. Live Stock Queries
+
+Available counts are queried directly rather than stored as mutable counters:
+
 ```sql
 SELECT COUNT(*) FROM blood_units
 WHERE blood_group = ? AND status = 'AVAILABLE' AND expiry_date >= CURRENT_DATE
+
 ```
-This guarantees that stock availability is always mathematically synchronized with the unit ledger.
 
-### 4. Unit Expiry Lifecycle
-Blood units past their expiration date are dynamically filtered out of all fulfillment routines and stock summaries at query time (`expiry_date >= CURRENT_DATE`). The `EXPIRED` status serves as a lifecycle marker for historical reporting and audit queries.
+### 4. Expiration Handling
 
-### 5. Single-Tier Admin Authentication & Rate-Limiting
-- **Authentication**: Admin credentials are encrypted using BCrypt (`admins` table). All operational routes require an active authenticated session.
-- **Brute-Force Protection**: `LoginAttemptService` implements an in-memory sliding-window IP rate limiter that temporarily locks an IP after 5 consecutive failed login attempts (suitable for single-instance academic deployments).
-- **CSRF Defense**: Synchronizer Token Pattern is enforced on all state-changing POST requests.
+Expired units are filtered out of fulfillment and active inventory queries via `expiry_date >= CURRENT_DATE`, keeping historical records intact for reporting.
+
+### 5. Auth, Rate Limiting & CSRF
+
+* **Authentication**: Passwords are hashed with BCrypt (`admins` table); protected routes require an authenticated session.
+* **Rate Limiting**: `LoginAttemptService` tracks failed login attempts by IP in memory and temporarily blocks after 5 consecutive failures.
+* **CSRF**: CSRF token protection is enabled on state-changing POST requests.
 
 ---
 
-## ⚙️ Project Setup & Installation
+## ⚙️ Setup & Installation
 
 ### Prerequisites
-- **Java JDK 21** or higher
-- **Apache Maven 3.8+**
-- **MySQL Server 8.0+**
-- **Git**
+
+* **Java JDK 21+**
+* **Apache Maven 3.8+**
+* **MySQL Server 8.0+**
+* **Git**
 
 ### 1. Clone the Repository
+
 ```bash
-git clone https://github.com/yourusername/BloodBankManagement.git
-cd BloodBankManagement
+git clone [https://github.com/jeexaniam-debug/Blood-bank-management-system.git](https://github.com/jeexaniam-debug/Blood-bank-management-system.git)
+cd Blood-bank-management-system
+
 ```
 
-### 2. Configure MySQL Database
-Open your MySQL client or MySQL Workbench and run the schema script:
+### 2. Initialize the Database
+
 ```sql
 CREATE DATABASE IF NOT EXISTS blood_bank;
 USE blood_bank;
 SOURCE src/main/resources/schema.sql;
+
 ```
 
-### 3. Configure Database Credentials
-Credentials can be configured via `src/main/resources/application.properties` or environment variables:
+### 3. Configure Database Connection
+
+Configure `src/main/resources/application.properties` or set environment variables:
 
 **PowerShell (Windows):**
+
 ```powershell
 $env:DB_URL = "jdbc:mysql://localhost:3306/blood_bank"
 $env:DB_USER = "root"
 $env:DB_PASSWORD = "your_mysql_password"
+
 ```
 
 **Bash (Linux / macOS):**
+
 ```bash
 export DB_URL="jdbc:mysql://localhost:3306/blood_bank"
 export DB_USER="root"
 export DB_PASSWORD="your_mysql_password"
+
 ```
 
-### 4. Compile the Project & Run Automated Tests
+### 4. Run Tests
+
 ```bash
 mvn clean test
+
 ```
-*(All 10 unit and integration tests will run, verifying compatibility, expiry filtering, and cascade logic).*
 
 ---
 
 ## 🚀 Running the Application
 
-### Option A: Modern Web Application (Recommended)
+### Web Application
+
 ```bash
 mvn spring-boot:run
-```
-- **Web URL:** `http://localhost:8081/login`
-- **Default Admin Email:** `admin@bloodbank.com`
-- **Default Admin Password:** `Admin@123`
-*(Admin account is automatically seeded on startup if not already present).*
 
-### Option B: Standalone CLI Console Application
+```
+
+* **URL:** `http://localhost:8081/login`
+* **Default Admin Email:** `admin@bloodbank.com`
+* **Default Admin Password:** `Admin@123`
+*(Seeded automatically on startup if absent).*
+
+### CLI Console Application
+
 ```bash
 mvn compile
 java -cp target/classes com.bloodbank.Main
+
 ```
 
 ---
 
-## 📋 Console Application Menu (Dual Mode)
+## 📋 CLI Menu Reference
 
 ```text
 ==================================
@@ -291,33 +255,24 @@ java -cp target/classes com.bloodbank.Main
 14. Emergency Request Report
 0. Exit
 ==================================
+
 ```
 
 ---
 
-## 🚧 Current Scope & Limitations
+## 🚧 Known Limitations
 
-1. **Compatibility Scope**: The automated cross-matching engine evaluates standard red blood cell (Whole Blood) compatibility. Component-specific rules (such as reversed plasma compatibility where AB is the universal donor) are reserved for future multi-component workflows.
-2. **Donor Rest Interval**: The 90-day donation interval is applied uniformly across donors to ensure conservative clinical safety; product-specific rest periods (e.g. 14 days for apheresis platelets) are not yet differentiated.
-3. **In-Memory Rate Limiting**: The brute-force protection cache is maintained in application memory and resets on server restart; production scaling would integrate Redis or account-level lockouts.
-4. **Automated Expiry Job**: Expiry is currently enforced dynamically at query time; a scheduled background cron job (`@Scheduled`) to physically update database status columns to `EXPIRED` is planned for future iterations.
-
----
-
-## 🎯 Key Learning Outcomes
-
-Through this project, the team gained practical hands-on experience in:
-- Architecting enterprise Java applications with clean separation of layers (Controller $\to$ Service $\to$ DAO $\to$ Model).
-- Combining pure JDBC with modern connection pooling (HikariCP) for fine-grained transaction control.
-- Securing web applications using Spring Security, BCrypt, and CSRF tokens without relying on heavy ORM frameworks.
-- Designing multi-table relational cascade policies that maintain historical medical audit trails.
-- Enforcing pessimistic row-level locking (`SELECT ... FOR UPDATE`) to prevent race conditions during inventory allocation.
-- Implementing mission-critical healthcare algorithms (FEFO expiry queueing and biological compatibility matrices).
+1. **Whole Blood Only in Automated Matching**: Compatibility matching currently covers red cell / whole blood rules; separate plasma compatibility logic is not implemented.
+2. **Uniform Rest Interval**: Applies a single 90-day rest rule rather than separate intervals per component type (such as apheresis platelets).
+3. **In-Memory Rate Limiter**: Failed-login tracking is stored in memory and resets when the application restarts.
+4. **Query-Time Expiry Check**: Expiration is checked dynamically in queries rather than updated in batch by a scheduled background job (`@Scheduled`).
 
 ---
 
-## 📜 Academic Purpose
+## 👤 Author
 
-This project was developed in partial fulfillment of the academic requirements for:
-- **CS23333 – Object Oriented Programming Using Java**
-- **CS23332 – Database Management Systems**
+**Jeevanantham S**
+
+```
+
+```
